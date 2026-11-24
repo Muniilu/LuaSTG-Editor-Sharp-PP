@@ -5,13 +5,12 @@ using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Security.AccessControl;
-using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Windows;
-using LuaSTGEditorSharp.EditorData.Document;
 using LuaSTGEditorSharp.EditorData.Compile;
 using LuaSTGEditorSharp.EditorData.Exception;
 using LuaSTGEditorSharp.Zip;
+using LuaSTGEditorSharp.Util;
 using Serilog;
 
 namespace LuaSTGEditorSharp.EditorData
@@ -174,6 +173,7 @@ namespace LuaSTGEditorSharp.EditorData
         /// <param name="StageDebug">Whether Stage Debug is switched on.</param>
         protected void GenerateCode(bool SCDebug, bool StageDebug)
         {
+            MainWindowLog.Log($"Writing {source.DocName}...");
             if (SCDebug)
             {
                 Logger.Information("Saving SCDebug Code.");
@@ -196,23 +196,17 @@ namespace LuaSTGEditorSharp.EditorData
         /// </summary>
         protected void WriteRoot()
         {
-            FileStream s = null;
-            StreamWriter sw = null;
             try
             {
-                s = new FileStream(rootLuaPath, FileMode.Create, FileAccess.Write);
-                sw = new StreamWriter(s, Encoding.UTF8);
+                MainWindowLog.Log($"Writing root.lua...");
+                using FileStream s = new(rootLuaPath, FileMode.Create, FileAccess.Write);
+                using StreamWriter sw = new(s, Encoding.UTF8);
                 sw.Write(rootCode);
             }
             catch (System.Exception ex)
             {
                 Logger.Error($"Failed to write root file. Reason:\n{ex}");
                 MessageBox.Show(ex.ToString());
-            }
-            finally
-            {
-                sw?.Close();
-                s?.Close();
             }
         }
 

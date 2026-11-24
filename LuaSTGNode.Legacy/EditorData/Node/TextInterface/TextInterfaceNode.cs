@@ -38,10 +38,6 @@ public abstract class TextInterfaceNode : TreeNode {
     [JsonIgnore, XmlIgnore]
     protected virtual bool allArgsOptional => false;
 
-    protected void Log(string s) {
-        (Application.Current.MainWindow as IMainWindow).Log($"[{GetType().Name}] {s}");
-    }
-
     private void OnPropertyChanged(object sender, PropertyChangedEventArgs e) {
         RefreshAttributes();
     }

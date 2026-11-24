@@ -368,7 +368,6 @@
     <Compile Include="EditorData\Node\TextInterface\TextCreate.cs" />
     <Compile Include="EditorData\Node\TextInterface\TextSetText.cs" />
     <Compile Include="EditorData\Node\TextInterface\TextRender.cs" />
-    <Compile Include="EditorData\Node\TextInterface\TextReload.cs" />
     <Compile Include="EditorData\Node\TextInterface\TextLoad.cs" />
     <Compile Include="EditorData\Node\TextInterface\TextSetTemplateArg.cs" />
     <Compile Include="EditorData\Node\TextInterface\TextUnload.cs" />

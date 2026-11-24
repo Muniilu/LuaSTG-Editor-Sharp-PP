@@ -1,24 +1,16 @@
 ﻿using System;
-using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Xml;
 using System.Xml.Serialization;
-using System.Threading;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 using System.Diagnostics;
 using LuaSTGEditorSharp.Execution;
 using LuaSTGEditorSharp.Plugin;
@@ -33,21 +25,16 @@ using LuaSTGEditorSharp.EditorData.Node.General;
 using LuaSTGEditorSharp.EditorData.Node.Advanced;
 using LuaSTGEditorSharp.EditorData.Commands;
 using LuaSTGEditorSharp.EditorData.Commands.Factory;
+using LuaSTGEditorSharp.Util;
 using Newtonsoft.Json;
 
 using Path = System.IO.Path;
 using System.Windows.Threading;
-using LuaSTGEditorSharp.Properties;
 using NetSparkleUpdater;
 using NetSparkleUpdater.SignatureVerifiers;
 using System.Runtime.CompilerServices;
-using ToastNotifications;
-using ToastNotifications.Lifetime;
-using ToastNotifications.Position;
-using LuaSTGEditorSharp.Notifications;
 using DiscordRPC;
 using Button = System.Windows.Controls.Button;
-using ToastNotifications.Lifetime.Clear;
 using System.Collections.Specialized;
 using System.Net.Http;
 using Serilog;
@@ -147,7 +134,8 @@ namespace LuaSTGEditorSharp
             GetPluginTools();
             presetsMenu.ItemsSource = PresetsGetList;
             RecentlyOpenedMenu.ItemsSource = RecentlyOpenedList;
-            CompileWorker = this.FindResource("CompileWorker") as BackgroundWorker;
+            CompileWorker = FindResource("CompileWorker") as BackgroundWorker;
+            MainWindowLog.Initialize(this, Dispatcher);
 
             SetupDiscordRpc();
             //SetupNotifier(); // Cause a memory leak. TODO: fix
@@ -712,8 +700,8 @@ namespace LuaSTGEditorSharp
                 DocumentData current = ActivatedWorkSpaceData;
                 TxtLine.Text = "";
                 if (CompileWorker.IsBusy) throw new InvalidOperationException();
+                DebugString = $"{(run ? "Running" : "Packing")} project...\n";
                 CompileWorker.RunWorkerAsync(new object[] { current, SCDebugger, StageDebugger, run, saveMeta });
-                DebugString = "";
                 tabOutput.IsSelected = true;
                 Logger.Information("ExportZip successful.");
             }
@@ -788,6 +776,11 @@ namespace LuaSTGEditorSharp
         private void FinishPackaging(object sender, RunWorkerCompletedEventArgs args)
         {
             Logger.Information("Finishing packing");
+            if (args.Error != null) {
+                Logger.Error(args.Error, "Packaging failed");
+                Log("Failed to pack project (see editor logs).");
+                return;
+            }
 
             packagingLocked = false;
             object[] arguments = args.Result as object[];

@@ -438,8 +438,6 @@ namespace LuaSTGEditorSharp
                 new AddNode(AddTextLoadNode));
             textInterface.Add(new ToolboxItemData("text_unload", "/LuaSTGNode.Legacy;component/images/text_interface_unload.png", "Unload Text"),
                 new AddNode(AddTextUnloadNode));
-            textInterface.Add(new ToolboxItemData("text_reload", "/LuaSTGNode.Legacy;component/images/text_interface_reload.png", "Reload Text"),
-                new AddNode(AddTextReloadNode));
             textInterface.Add(new ToolboxItemData(true), null);
 
             textInterface.Add(new ToolboxItemData("text_set_text", "/LuaSTGNode.Legacy;component/images/richtextsettext.png", "Set Text Content"),
@@ -1558,9 +1556,6 @@ namespace LuaSTGEditorSharp
         }
         private void AddTextUnloadNode() {
             parent.Insert(new TextUnload(parent.ActivatedWorkSpaceData));
-        }
-        private void AddTextReloadNode() {
-            parent.Insert(new TextReload(parent.ActivatedWorkSpaceData));
         }
         private void AddTextRenderNode() {
             parent.Insert(new TextRender(parent.ActivatedWorkSpaceData));

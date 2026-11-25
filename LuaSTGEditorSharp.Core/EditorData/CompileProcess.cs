@@ -1,17 +1,17 @@
-﻿using System;
-using System.IO;
+﻿using LuaSTGEditorSharp.EditorData.Compile;
+using LuaSTGEditorSharp.EditorData.Exception;
+using LuaSTGEditorSharp.Util;
+using LuaSTGEditorSharp.Zip;
+using Serilog;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Security.AccessControl;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.AccessControl;
+using System.Text;
 using System.Windows;
-using LuaSTGEditorSharp.EditorData.Compile;
-using LuaSTGEditorSharp.EditorData.Exception;
-using LuaSTGEditorSharp.Zip;
-using LuaSTGEditorSharp.Util;
-using Serilog;
 
 namespace LuaSTGEditorSharp.EditorData
 {
@@ -211,158 +211,61 @@ namespace LuaSTGEditorSharp.EditorData
         }
 
         /// <summary>
-        /// Get resources need to pack by meta.
+        /// Get resources needed to pack and save the meta (MD5) file.
         /// </summary>
-        /// <param name="resNeedToPack">The output list of resources need to pack.</param>
-        /// <param name="resPathToMD5">The dictionary of resource archivePath -> (directoryPath, MD5 Hash)
-        /// of the resource.</param>
-        protected void GatherResByResMeta(Dictionary<string, string> resNeedToPack
-            , Dictionary<string, Tuple<string, string>> resPathToMD5)
-        {
-            StreamReader srMeta = null;
-            StreamWriter swMeta = null;
-            try
-            {
-                srMeta = new StreamReader(projMetaPath);
-                string temp;
-                while (!srMeta.EndOfStream)
-                {
-                    temp = srMeta.ReadLine();
-                    string[] scom = temp.Split('|');
-                    string spathWithArchive = "";
-                    for (int i = 1; i < scom.Length; i++)
-                    {
-                        spathWithArchive += scom[i] + "|";
+        /// <param name="resNeedToPack">The output list of resources needed to pack.</param>
+        protected void GatherResAndSaveMeta(Dictionary<string, string> resNeedToPack) {
+            try {
+                Dictionary<string, string> resPathToMD5 = [];
+
+                // gather MD5s from meta file
+                using (StreamReader srMeta = new(projMetaPath)) {
+                    while (!srMeta.EndOfStream) {
+                        string[] parts = srMeta.ReadLine().Split('|');
+                        string sArchive = string.Join("", parts.Skip(2));
+
+                        if (!resPathToMD5.ContainsKey(sArchive))
+                            resPathToMD5.Add(sArchive, parts[0]);
                     }
-                    string md5 = scom[0];
-                    scom = spathWithArchive.Split('|');
-                    string sArchive = "";
-                    for (int i = 1; i < scom.Length; i++)
-                    {
-                        sArchive += scom[i];
-                    }
-                    string spath = scom[0];
-                    if (!resPathToMD5.ContainsKey(sArchive))
-                        resPathToMD5.Add(sArchive, new Tuple<string, string>(spath, md5));
                 }
-                srMeta?.Close();
-                swMeta = new StreamWriter(projMetaPath, false);
-                foreach (KeyValuePair<string, string> resPath in resourceFilePath)
-                {
-                    string resFullPath = null;
-                    bool? undcPath = RelativePathConverter.IsRelativePath(resPath.Value);
-                    if (undcPath == true)
-                    {
-                        if (string.IsNullOrEmpty(projPath)) throw new InvalidRelativeResPathException(resPath.Value);
-                        resFullPath = Path.GetFullPath(Path.Combine(projPath, resPath.Value));
-                    }
-                    else if (undcPath == false)
-                    {
-                        resFullPath = resPath.Value;
-                    }
-                    if (undcPath != null)
-                    {
-                        if (resPathToMD5.ContainsKey(resPath.Key))
-                        {
-                            if (GetMD5HashFromFile(resFullPath) != resPathToMD5[resPath.Key].Item2)
-                                resNeedToPack.Add(resPath.Key, resFullPath);
-                        }
-                        else
-                        {
+
+                // update meta file from resourceFilePath & add new/changed files to resNeedToPack
+                using StreamWriter swMeta = new(projMetaPath, false);
+                foreach (KeyValuePair<string, string> resPath in resourceFilePath) {
+                    if (ToFullPath(resPath.Value) is string resFullPath) {
+                        string md5 = GetMD5HashFromFile(resFullPath);
+
+                        if (!resPathToMD5.TryGetValue(resPath.Key, out string storedMD5) || storedMD5 != md5)
                             resNeedToPack.Add(resPath.Key, resFullPath);
-                        }
-                        resPathToMD5.Remove(resPath.Key);
-                        swMeta.WriteLine(GetMD5HashFromFile(resFullPath) + "|" + resFullPath + "|" + resPath.Key);
+
+                        swMeta.WriteLine($"{md5}|{resFullPath}|{resPath.Key}");
                     }
                 }
-            }
-            catch (System.Exception e)
-            {
+
+            } catch (System.Exception e) {
                 Logger.Error($"Failed to gather RES META. Reason:\n{e}");
                 MessageBox.Show(e.ToString());
             }
-            finally
-            {
-                srMeta?.Close();
-                swMeta?.Close();
+        }
+
+        private string ToFullPath(string resourcePath) {
+            if (string.IsNullOrEmpty(resourcePath)) return null;
+
+            if (RelativePathConverter.IsRelativePath(resourcePath).Value) {
+                if (string.IsNullOrEmpty(projPath))
+                    throw new InvalidRelativeResPathException(resourcePath);
+
+                return Path.GetFullPath(Path.Combine(projPath, resourcePath));
             }
+
+            return resourcePath;
         }
 
         /// <summary>
-        /// Get resources need to pack and save meta.
+        /// Deletes the resource meta (MD5) file.
         /// </summary>
-        /// <param name="resNeedToPack">The output list of resources need to pack.</param>
-        protected void GatherResAndSaveMeta(Dictionary<string, string> resNeedToPack)
-        {
-            StreamWriter swMeta = null;
-            try
-            {
-                foreach (KeyValuePair<string, string> resPath in resourceFilePath)
-                {
-                    bool? undcPath = RelativePathConverter.IsRelativePath(resPath.Value);
-                    if (undcPath == true)
-                    {
-                        if (string.IsNullOrEmpty(projPath)) throw new InvalidRelativeResPathException(resPath.Value);
-                        string sp = Path.GetFullPath(Path.Combine(projPath, resPath.Value));
-                        resNeedToPack.Add(resPath.Key, sp);
-                    }
-                    else if (undcPath == false)
-                    {
-                        resNeedToPack.Add(resPath.Key, resPath.Value);
-                    }
-                }
-                swMeta = new StreamWriter(projMetaPath, false);
-                foreach (KeyValuePair<string, string> resPath in resourceFilePath)
-                {
-                    bool? undcPath = RelativePathConverter.IsRelativePath(resPath.Value);
-                    if (undcPath == true)
-                    {
-                        if (string.IsNullOrEmpty(projPath)) throw new InvalidRelativeResPathException(resPath.Value);
-                        string sp = Path.GetFullPath(Path.Combine(projPath, resPath.Value));
-                        swMeta.WriteLine(GetMD5HashFromFile(sp) + "|" + sp + "|" + resPath.Key);
-                    }
-                    else if (undcPath == false)
-                    {
-                        swMeta.WriteLine(GetMD5HashFromFile(resPath.Value) + "|" + resPath.Value + "|" + resPath.Key);
-                    }
-                }
-                swMeta.Close();
-            }
-            catch (System.Exception e)
-            {
-                Logger.Error($"Failed to gather and save RES META. Reason:\n{e}");
-                MessageBox.Show(e.ToString());
-            }
-            finally
-            {
-                swMeta?.Close();
-            }
-        }
-
-        /// <summary>
-        /// Get all resources need to pack.
-        /// </summary>
-        /// <param name="resNeedToPack">The output list of resources need to pack.</param>
-        protected void GatherAllRes(Dictionary<string, string> resNeedToPack)
-        {
-            if (File.Exists(projMetaPath))
-                File.Delete(projMetaPath);
-            foreach (KeyValuePair<string, string> resPath in resourceFilePath)
-            {
-                bool? undcPath = RelativePathConverter.IsRelativePath(resPath.Value);
-                if (undcPath == true)
-                {
-                    if (string.IsNullOrEmpty(projPath))
-                        throw new InvalidRelativeResPathException(resPath.Value);
-                    resNeedToPack.Add(resPath.Key, Path.GetFullPath(Path.Combine(projPath, resPath.Value)));
-                    Logger.Information($"GatherAllRes: {resPath.Key} - {Path.GetFullPath(Path.Combine(projPath, resPath.Value))}");
-                }
-                else if (undcPath == false)
-                {
-                    resNeedToPack.Add(resPath.Key, resPath.Value);
-                    Logger.Information($"GatherAllRes: {resPath.Key} - {resPath.Value}");
-                }
-            }
+        protected void DeleteProjMeta() {
+            if (File.Exists(projMetaPath)) File.Delete(projMetaPath);
         }
 
         /// <summary>
@@ -374,83 +277,45 @@ namespace LuaSTGEditorSharp.EditorData
         /// of the resource.</param>
         /// <param name="includeRoot">Whether regenerates root.lua.</param>
         /// <param name="preserveZip">Whether zip file must be preserved.</param>
-        protected void PackFileUsingInfo(IAppSettings currentApp, Dictionary<string, string> resNeedToPack
-            , Dictionary<string, Tuple<string, string>> resPathToMD5, bool includeRoot, bool preserveZip = false)
-        {
+        protected void PackFileUsingInfo(IAppSettings currentApp, Dictionary<string, string> resNeedToPack,
+          bool includeRoot, bool preserveZip = false) {
             Dictionary<string, string> entry2File = [];
-            string temp;
-            try
-            {
-                if (includeRoot)
-                {
-                    entry2File.Add(Path.GetFileName(rootLuaPath), rootLuaPath);
-                }
-                entry2File.Add(Path.GetFileName(projLuaPath), projLuaPath);
-                if (currentApp.SaveResMeta)
-                {
-                    foreach (KeyValuePair<string, string> resPath in resNeedToPack)
-                    {
-                        entry2File.Add(resPath.Key, resPath.Value);
-                    }
-                    foreach (KeyValuePair<string, Tuple<string, string>> kvp in resPathToMD5)
-                    {
-                        entry2File.Add(kvp.Key, kvp.Value.Item1);
-                    }
-                }
-                else
-                {
-                    //if (File.Exists(targetZipPath)) File.Delete(targetZipPath);
-                    foreach (KeyValuePair<string, string> resPath in resourceFilePath)
-                    {
-                        bool? undcPath = RelativePathConverter.IsRelativePath(resPath.Value);
-                        if (undcPath == true)
-                        {
-                            if (string.IsNullOrEmpty(projPath)) throw new InvalidRelativeResPathException(resPath.Value);
-                            temp = Path.GetFullPath(Path.Combine(projPath, resPath.Value));
-                            entry2File.Add(resPath.Key, temp);
-                        }
-                        else if (undcPath == false)
-                        {
-                            entry2File.Add(resPath.Key, resPath.Value);
-                        }
-                    }
-                }
 
-                if (currentApp.PackProj)
-                {
-                    if (!string.IsNullOrEmpty(source.DocPath))
-                    {
-                        entry2File.Add(source.RawDocName, source.DocPath);
-                    }
-                }
+            try {
+                entry2File.Add(Path.GetFileName(projLuaPath), projLuaPath);
+
+                if (includeRoot)
+                    entry2File.Add(Path.GetFileName(rootLuaPath), rootLuaPath);
+
+                if (currentApp.SaveResMeta)
+                    foreach (KeyValuePair<string, string> resPath in resNeedToPack)
+                        entry2File.Add(resPath.Key, resPath.Value);
+                else
+                    foreach (KeyValuePair<string, string> resPath in resourceFilePath)
+                        if (ToFullPath(resPath.Value) is string resFullPath)
+                            entry2File.Add(resPath.Key, resFullPath);
+
+                if (currentApp.PackProj && !string.IsNullOrEmpty(source.DocPath))
+                    entry2File.Add(source.RawDocName, source.DocPath);
+
                 int entryCount = entry2File.Count;
                 float currentCount = 0;
+
                 ZipCompressor compressor;
-                if (currentApp.UseFolderPacking)
-                {
-                    compressor = new PlainCopy(targetZipPath);
-                }
-                else if (currentApp.BatchPacking)
-                {
-                    compressor = new ZipCompressorBatch(targetZipPath, zipExePath, rootZipPackPath);
-                }
-                else
-                {
-                    compressor = new ZipCompressorInternal(targetZipPath);
-                }
-                foreach (string s in compressor.PackByDictReporting(entry2File, !currentApp.SaveResMeta && !preserveZip))
-                {
+                if (currentApp.UseFolderPacking) compressor = new PlainCopy(targetZipPath);
+                else if (currentApp.BatchPacking) compressor = new ZipCompressorBatch(targetZipPath, zipExePath, rootZipPackPath);
+                else compressor = new ZipCompressorInternal(targetZipPath);
+
+                foreach (string s in compressor.PackByDictReporting(entry2File, !currentApp.SaveResMeta && !preserveZip)) {
                     ProgressChanged_Private?.Invoke(this, new ProgressChangedEventArgs(Convert.ToInt32(currentCount), s));
                     currentCount += 1.0f / entryCount;
                 }
-            }
-            catch (System.Exception e)
-            {
+
+            } catch (System.Exception e) {
                 Logger.Error($"Pack process failed. Reason:\n{e}");
                 MessageBox.Show("Pack process failed.\n" + e.ToString());
-            }
-            finally
-            {
+
+            } finally {
                 if (File.Exists(projLuaPath))
                     File.Delete(projLuaPath);
             }
@@ -499,22 +364,12 @@ namespace LuaSTGEditorSharp.EditorData
                 }
                 else
                 {
-                    if (File.Exists(targetZipPath)) File.Delete(targetZipPath);
+                    if (File.Exists(targetZipPath))
+                        File.Delete(targetZipPath);
+
                     foreach (KeyValuePair<string, string> resPath in resourceFilePath)
-                    {
-                        bool? undcPath = RelativePathConverter.IsRelativePath(resPath.Value);
-                        if (undcPath == true)
-                        {
-                            if (string.IsNullOrEmpty(projPath)) throw new InvalidRelativeResPathException(resPath.Value);
-                            packBat.WriteLine(zipExePath + " u -tzip -mcu=on \"" + targetZipPath + "\" \""
-                                + Path.GetFullPath(Path.Combine(projPath, resPath.Value)) + "\"");
-                        }
-                        else if (undcPath == false)
-                        {
-                            packBat.WriteLine(zipExePath + " u -tzip -mcu=on \"" + targetZipPath + "\" \""
-                                + resPath + "\"");
-                        }
-                    }
+                        if (ToFullPath(resPath.Value) is string resFullPath)
+                            packBat.WriteLine($"{zipExePath} u -tzip -mcu=on \"{targetZipPath}\" \"{resFullPath}\"");
                 }
 
                 if (currentApp.PackProj)
@@ -580,20 +435,8 @@ namespace LuaSTGEditorSharp.EditorData
                 else
                 {
                     foreach (KeyValuePair<string, string> resPath in resourceFilePath)
-                    {
-                        bool? undcPath = RelativePathConverter.IsRelativePath(resPath.Value);
-                        if (undcPath == true)
-                        {
-                            if (string.IsNullOrEmpty(projPath)) throw new InvalidRelativeResPathException(resPath.Value);
-                            packBat.WriteLine(zipExePath + " u -tzip -mcu=on \"" + targetZipPath + "\" \""
-                                + Path.GetFullPath(Path.Combine(projPath, resPath.Value)) + "\"");
-                        }
-                        else if (undcPath == false)
-                        {
-                            packBat.WriteLine(zipExePath + " u -tzip -mcu=on \"" + targetZipPath + "\" \""
-                                + resPath + "\"");
-                        }
-                    }
+                        if (ToFullPath(resPath.Value) is string resFullPath)
+                            packBat.WriteLine($"{zipExePath} u -tzip -mcu=on \"{targetZipPath}\" \"{resFullPath}\"");
                 }
 
                 if (currentApp.PackProj)

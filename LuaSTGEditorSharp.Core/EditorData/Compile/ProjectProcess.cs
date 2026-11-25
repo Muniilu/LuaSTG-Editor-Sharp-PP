@@ -32,27 +32,15 @@ namespace LuaSTGEditorSharp.EditorData.Compile
             GenerateCode(SCDebug, StageDebug);
             WriteRoot();
 
-            //Gather file need to pack
+            // Gather the resources we need to pack
             Dictionary<string, string> resNeedToPack = [];
-            Dictionary<string, Tuple<string, string>> resPathToMD5 = [];
 
             if (appSettings.SaveResMeta)
-            {
-                if (File.Exists(projMetaPath) && File.Exists(targetZipPath))
-                {
-                    GatherResByResMeta(resNeedToPack, resPathToMD5);
-                }
-                else
-                {
-                    GatherResAndSaveMeta(resNeedToPack);
-                }
-            }
+                GatherResAndSaveMeta(resNeedToPack);
             else
-            {
-                GatherAllRes(resNeedToPack);
-            }
+                DeleteProjMeta();
 
-            PackFileUsingInfo(appSettings, resNeedToPack, resPathToMD5, true);
+            PackFileUsingInfo(appSettings, resNeedToPack, true);
 
             foreach (PartialProjectProcess process in fileProcess)
             {

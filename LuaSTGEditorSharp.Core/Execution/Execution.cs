@@ -36,7 +36,7 @@ namespace LuaSTGEditorSharp.Execution
 
         public abstract void BeforeRun(ExecutionConfig config);
 
-        public virtual void Run(Logger logger, Action end)
+        public virtual void Run(Logger logger, Action scrollToEnd)
         {
             if (LSTGInstance == null || LSTGInstance.HasExited)
             {
@@ -57,8 +57,10 @@ namespace LuaSTGEditorSharp.Execution
 #if !DEBUG
                 if((Application.Current as IAppDebugSettings).DynamicDebugReporting) debugView.Start();
 #endif
-                logger("LuaSTG is Running.\n\n");
-                Logger.Information($"LuaSTG is Running.");
+
+                Logger.Information($"LuaSTG is running.");
+                logger("\nLuaSTG is running.\n\n");
+                scrollToEnd();
 
                 LSTGInstance.Exited += (s, e) => {
                     StringBuilder sb = new();
@@ -74,8 +76,6 @@ namespace LuaSTGEditorSharp.Execution
                             sb.Append("\n");
                             i++;
                         }
-                        logger(sb.ToString());
-                        end();
                     }
                     catch (Exception exc)
                     {
@@ -88,10 +88,11 @@ namespace LuaSTGEditorSharp.Execution
                         if ((Application.Current as IAppDebugSettings).DynamicDebugReporting) debugView.Dispose();
 #endif
                     }
-                    sb.Append("\nExited with code " + LSTGInstance.ExitCode + ".");
+
+                    sb.Append("\nExited with code " + LSTGInstance.ExitCode + ".\n\n");
                     logger(sb.ToString());
+                    scrollToEnd();
                 };
-                
             }
             else
             {

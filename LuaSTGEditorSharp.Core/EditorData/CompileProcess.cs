@@ -1,6 +1,5 @@
 ﻿using LuaSTGEditorSharp.EditorData.Compile;
 using LuaSTGEditorSharp.EditorData.Exception;
-using LuaSTGEditorSharp.Util;
 using LuaSTGEditorSharp.Zip;
 using Serilog;
 using System;
@@ -180,11 +179,11 @@ namespace LuaSTGEditorSharp.EditorData
 
             // Generate Lua file if new or doc changed
             if (!appSettings.SaveResMeta || resNeedToPack.ContainsKey("doc_marker")) {
-                MainWindowLog.Log($"Generating code for {source.DocName}...");
+                ReportToDebugLog($"Generating code for {source.DocName}...");
                 GenerateCode(SCDebug, StageDebug);
 
             } else {
-                MainWindowLog.Log($"{source.DocName} was not changed; skipping.");
+                ReportToDebugLog($"{source.DocName} was not changed; skipping.");
             }
 
             if (writesRoot) {
@@ -193,6 +192,11 @@ namespace LuaSTGEditorSharp.EditorData
             } else {
                 PackFileUsingInfo(appSettings, resNeedToPack, false, true);
             }
+        }
+
+        private void ReportToDebugLog(string s) {
+            ProgressChanged_Private.Invoke(this, new ProgressChangedEventArgs(0, "-> " + s));
+            Logger.Information(s);
         }
 
         /// <summary>
@@ -229,7 +233,7 @@ namespace LuaSTGEditorSharp.EditorData
                 if (File.Exists(rootLuaPath) && File.ReadAllText(rootLuaPath, Encoding.UTF8) == rootCode)
                     return;
 
-                MainWindowLog.Log($"Writing root.lua...");
+                ReportToDebugLog("Writing root.lua...");
                 using FileStream s = new(rootLuaPath, FileMode.Create, FileAccess.Write);
                 using StreamWriter sw = new(s, Encoding.UTF8);
                 sw.Write(rootCode);

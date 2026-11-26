@@ -25,7 +25,6 @@ using LuaSTGEditorSharp.EditorData.Node.General;
 using LuaSTGEditorSharp.EditorData.Node.Advanced;
 using LuaSTGEditorSharp.EditorData.Commands;
 using LuaSTGEditorSharp.EditorData.Commands.Factory;
-using LuaSTGEditorSharp.Util;
 using Newtonsoft.Json;
 
 using Path = System.IO.Path;
@@ -114,10 +113,12 @@ namespace LuaSTGEditorSharp
 
         public static ILogger Logger = EditorLogging.ForContext("MainWindow");
 
-        public void Log(string s) {
-            Logger.Information(s);
+        public void DebugLog(string s, bool logInFile = false) {
             DebugString += s + "\n";
             debugOutput.ScrollToEnd();
+
+            if (logInFile)
+                Logger.Information(s);
         }
 
         public MainWindow()
@@ -135,7 +136,6 @@ namespace LuaSTGEditorSharp
             presetsMenu.ItemsSource = PresetsGetList;
             RecentlyOpenedMenu.ItemsSource = RecentlyOpenedList;
             CompileWorker = FindResource("CompileWorker") as BackgroundWorker;
-            MainWindowLog.Initialize(this, Dispatcher);
 
             SetupDiscordRpc();
             //SetupNotifier(); // Cause a memory leak. TODO: fix
@@ -778,7 +778,7 @@ namespace LuaSTGEditorSharp
             Logger.Information("Finishing packing");
             if (args.Error != null) {
                 Logger.Error(args.Error, "Packaging failed");
-                Log("Failed to pack project (see editor logs).");
+                DebugLog("Failed to pack project (see editor logs).");
                 return;
             }
 
@@ -805,11 +805,12 @@ namespace LuaSTGEditorSharp
             {
                 ModName = process.projName
             });
-            PluginHandler.Plugin.Execution.Run((s) =>
-            {
-                DebugString = s;
-            }
-            , () => App.Current.Dispatcher.Invoke(() => debugOutput.ScrollToEnd()));
+
+            PluginHandler.Plugin.Execution.Run(
+                (s) => { DebugString += s; },
+                () => currentApp.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,
+                    () => debugOutput.ScrollToEnd())
+            );
         }
 
         #endregion

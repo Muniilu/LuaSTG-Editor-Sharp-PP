@@ -236,7 +236,6 @@
     <Compile Include="Toolbox\SearchModel.cs" />
     <Compile Include="Util\BitmapUtil.cs" />
     <Compile Include="Util\DictionaryExtension.cs" />
-    <Compile Include="Util\MainWindowLog.cs" />
     <Compile Include="Windows\IInputWindowSelectorRegister.cs" />
     <Compile Include="Windows\Input\IInputWindow.cs" />
     <Compile Include="Zip\PlainCopy.cs" />

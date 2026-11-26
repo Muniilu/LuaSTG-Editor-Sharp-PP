@@ -154,18 +154,7 @@ namespace LuaSTGEditorSharp.EditorData.Document
 
             if (!mainAppWithInfo.IsEXEPathSet) throw new EXEPathNotSetException();
 
-            c.projName = Path.GetFileNameWithoutExtension(RawDocName);
-
-            //Find mod name
-            foreach (TreeNode t in TreeNodes[0].Children)
-            {
-                if (t is ProjSettings)
-                {
-                    if (!string.IsNullOrEmpty(t.attributes[0].AttrInput)) c.projName = t.attributes[0].AttrInput;
-                    break;
-                }
-            }
-
+            c.projName = ModName;
             c.luaSTGFolder = Path.GetDirectoryName(c.luaSTGExePath);
 
             if (parentProj == null)

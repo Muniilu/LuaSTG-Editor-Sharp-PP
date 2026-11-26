@@ -1,14 +1,13 @@
-﻿using System;
-using System.IO;
+﻿using LuaSTGEditorSharp.EditorData.Document;
+using LuaSTGEditorSharp.EditorData.Node;
+using LuaSTGEditorSharp.Plugin;
+using Serilog;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
+using System.IO;
 using System.Text;
 using System.Threading.Tasks;
-using LuaSTGEditorSharp.EditorData.Document;
-using LuaSTGEditorSharp.Plugin;
-using Newtonsoft.Json;
-using Serilog;
 
 namespace LuaSTGEditorSharp.EditorData
 {
@@ -36,6 +35,24 @@ namespace LuaSTGEditorSharp.EditorData
             {
                 RawDocName = value;
                 RaisePropertyChanged("DocName");
+            }
+        }
+
+        /// <summary>
+        /// Name to use for the document's mod subfolder if created.
+        /// </summary>
+        public string ModName {
+            get {
+                foreach (TreeNode t in TreeNodes[0].Children) {
+                    if (t is ProjSettings) {
+                        string outputName = t.attributes[0].AttrInput;
+
+                        if (!string.IsNullOrEmpty(outputName))
+                            return outputName;
+                    }
+                }
+
+                return Path.GetFileNameWithoutExtension(RawDocName);
             }
         }
 

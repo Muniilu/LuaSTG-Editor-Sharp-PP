@@ -691,7 +691,7 @@ namespace LuaSTGEditorSharp
                     string[] modSubfolders = Directory.GetDirectories(modFolder);
 
                     if (modSubfolders.Length == 1) {
-                        string tgtSubfolder = Path.Combine(modFolder, Path.GetFileNameWithoutExtension(pdd.RawDocName));
+                        string tgtSubfolder = Path.Combine(modFolder, pdd.ModName);
 
                         if (modSubfolders[0] != tgtSubfolder) {
                             MessageBoxResult mbr = MessageBox.Show(

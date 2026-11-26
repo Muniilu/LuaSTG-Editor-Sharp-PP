@@ -683,7 +683,16 @@ namespace LuaSTGEditorSharp
             {
                 bool saveMeta = false;
                 propData.CommitEdit();
+
                 if (TestError()) return;
+                if (ActivatedWorkSpaceData is PlainDocumentData pdd && pdd.parentProj is null) {
+                    MessageBoxResult mbr = MessageBox.Show(
+                        "Are you sure you want to pack/run an orphaned file?\nThis will create a mod sub-folder that is distinct from your project's.",
+                        "Confirmation", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+
+                    if (mbr != MessageBoxResult.OK) return;
+                }
+
                 GlobalCompileData.SCDebugger = SCDebugger;
                 GlobalCompileData.StageDebugger = StageDebugger;
 
@@ -723,7 +732,6 @@ namespace LuaSTGEditorSharp
             TreeNode StageDebugger = arguments[2] as TreeNode;
 
             App currentApp = Application.Current as App;
-            CompileProcess process = null;
 
             // Evil virtual doc
             if (current is PlainDocumentData orphan && orphan.parentProj == null && orphan.parent != null)
@@ -745,24 +753,16 @@ namespace LuaSTGEditorSharp
                 }
             }
 
-            if (!(current is PlainDocumentData pdd && pdd.parentProj != null))
-            {
-                current.GatherCompileInfo(currentApp);
-                current.CompileProcess.ProgressChanged +=
-                    (o, e) => CompileWorker.ReportProgress(e.ProgressPercentage, e.UserState);
-                current.CompileProcess.ExecuteProcess(SCDebugger != null, StageDebugger != null, App.Current as App);
-                process = current.CompileProcess;
-            }
-            else
-            {
-                pdd.parentProj.GatherCompileInfo(currentApp);
-                pdd.parentProj.CompileProcess.ProgressChanged +=
-                    (o, e) => CompileWorker.ReportProgress(e.ProgressPercentage, e.UserState);
-                pdd.parentProj.CompileProcess.ExecuteProcess(SCDebugger != null, StageDebugger != null, App.Current as App);
-                process = pdd.parentProj.CompileProcess;
-            }
-            args.Result = new object[] { process, arguments[3], arguments[4] };
+            DocumentData docToCompile = current;
+            if (current is PlainDocumentData pdd && pdd.parentProj != null)
+                docToCompile = pdd.parentProj;
 
+            docToCompile.GatherCompileInfo(currentApp);
+            docToCompile.CompileProcess.ProgressChanged +=
+                (o, e) => CompileWorker.ReportProgress(e.ProgressPercentage, e.UserState);
+            docToCompile.CompileProcess.ExecuteProcess(SCDebugger != null, StageDebugger != null, currentApp);
+
+            args.Result = new object[] { docToCompile.CompileProcess, arguments[3], arguments[4] };
             Logger.Information("Passing results to FinishPacking");
         }
 
@@ -776,6 +776,13 @@ namespace LuaSTGEditorSharp
         private void FinishPackaging(object sender, RunWorkerCompletedEventArgs args)
         {
             Logger.Information("Finishing packing");
+
+            if (args.Cancelled) {
+                Logger.Information(args.Error, "Packaging cancelled.");
+                DebugLog("Packaging cancelled.");
+                return;
+            }
+
             if (args.Error != null) {
                 Logger.Error(args.Error, "Packaging failed");
                 DebugLog("Failed to pack project (see editor logs).");

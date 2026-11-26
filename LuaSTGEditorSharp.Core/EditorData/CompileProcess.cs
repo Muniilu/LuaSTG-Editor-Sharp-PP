@@ -178,7 +178,7 @@ namespace LuaSTGEditorSharp.EditorData
                 File.Delete(projMetaPath);
 
             // Generate Lua file if new or doc changed
-            if (!appSettings.SaveResMeta || resNeedToPack.ContainsKey("doc_marker")) {
+            if (!appSettings.SaveResMeta || resNeedToPack.Remove("doc_marker")) {
                 ReportToDebugLog($"Generating code for {source.DocName}...");
                 GenerateCode(SCDebug, StageDebug);
 
@@ -315,11 +315,10 @@ namespace LuaSTGEditorSharp.EditorData
             Dictionary<string, string> entry2File = [];
 
             try {
+                entry2File.Add(Path.GetFileName(projLuaPath), projLuaPath);
+
                 if (includeRoot)
                     entry2File.Add(Path.GetFileName(rootLuaPath), rootLuaPath);
-
-                if (!currentApp.SaveResMeta || resNeedToPack.Remove("doc_marker"))
-                    entry2File.Add(Path.GetFileName(projLuaPath), projLuaPath);
 
                 if (currentApp.PackProj && !string.IsNullOrEmpty(source.DocPath))
                     entry2File.Add(source.RawDocName, source.DocPath);
@@ -349,9 +348,6 @@ namespace LuaSTGEditorSharp.EditorData
                 Logger.Error($"Pack process failed. Reason:\n{e}");
                 MessageBox.Show("Pack process failed.\n" + e.ToString());
 
-            } finally {
-                if (File.Exists(projLuaPath))
-                    File.Delete(projLuaPath);
             }
         }
 

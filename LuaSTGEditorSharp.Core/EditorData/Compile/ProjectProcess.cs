@@ -1,14 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Diagnostics;
-using System.Windows;
-using LuaSTGEditorSharp.EditorData.Document;
-using LuaSTGEditorSharp.EditorData.Compile;
-using LuaSTGEditorSharp.EditorData.Exception;
+﻿using System.Collections.Generic;
 
 namespace LuaSTGEditorSharp.EditorData.Compile
 {
@@ -21,29 +11,17 @@ namespace LuaSTGEditorSharp.EditorData.Compile
         /// The child <see cref="PartialProjectProcess"/> of the process need to do.
         /// </summary>
         internal readonly List<PartialProjectProcess> fileProcess = [];
+        protected override bool writesRoot => true;
 
         /// <summary>
         /// Execute the <see cref="CompileProcess"/>.
         /// </summary>
         /// <param name="SCDebug">Whether SCDebug is switched on.</param>
         /// <param name="StageDebug">Whether Stage Debug is switched on.</param>
-        public override void ExecuteProcess(bool SCDebug, bool StageDebug, IAppSettings appSettings)
-        {
-            GenerateCode(SCDebug, StageDebug);
-            WriteRoot();
+        public override void ExecuteProcess(bool SCDebug, bool StageDebug, IAppSettings appSettings) {
+            base.ExecuteProcess(SCDebug, StageDebug, appSettings);
 
-            // Gather the resources we need to pack
-            Dictionary<string, string> resNeedToPack = [];
-
-            if (appSettings.SaveResMeta)
-                GatherResAndSaveMeta(resNeedToPack);
-            else
-                DeleteProjMeta();
-
-            PackFileUsingInfo(appSettings, resNeedToPack, true);
-
-            foreach (PartialProjectProcess process in fileProcess)
-            {
+            foreach (PartialProjectProcess process in fileProcess) {
                 process.ProgressChanged += ProgressChangedEventHandler;
                 process.ExecuteProcess(SCDebug, StageDebug, appSettings);
             }

@@ -159,12 +159,41 @@ namespace LuaSTGEditorSharp.EditorData
         }
 
         /// <summary>
+        /// Whether the process is meant to write root.lua.
+        /// </summary>
+        protected abstract bool writesRoot { get; }
+
+        /// <summary>
         /// Execute the <see cref="CompileProcess"/>.
         /// </summary>
         /// <param name="SCDebug">Whether SCDebug is switched on.</param>
         /// <param name="StageDebug">Whether Stage Debug is switched on.</param>
         /// <param name="appSettings">App that contains settings</param>
-        public abstract void ExecuteProcess(bool SCDebug, bool StageDebug, IAppSettings appSettings);
+        public virtual void ExecuteProcess(bool SCDebug, bool StageDebug, IAppSettings appSettings) {
+            // Gather the resources we need to pack
+            Dictionary<string, string> resNeedToPack = [];
+
+            if (appSettings.SaveResMeta)
+                GatherResAndSaveMeta(resNeedToPack);
+            else if (File.Exists(projMetaPath))
+                File.Delete(projMetaPath);
+
+            // Generate Lua file if new or doc changed
+            if (!appSettings.SaveResMeta || resNeedToPack.ContainsKey("doc_marker")) {
+                MainWindowLog.Log($"Generating code for {source.DocName}...");
+                GenerateCode(SCDebug, StageDebug);
+
+            } else {
+                MainWindowLog.Log($"{source.DocName} was not changed; skipping.");
+            }
+
+            if (writesRoot) {
+                WriteRoot();
+                PackFileUsingInfo(appSettings, resNeedToPack, true);
+            } else {
+                PackFileUsingInfo(appSettings, resNeedToPack, false, true);
+            }
+        }
 
         /// <summary>
         /// Save code based on debug mode.
@@ -173,7 +202,6 @@ namespace LuaSTGEditorSharp.EditorData
         /// <param name="StageDebug">Whether Stage Debug is switched on.</param>
         protected void GenerateCode(bool SCDebug, bool StageDebug)
         {
-            MainWindowLog.Log($"Writing {source.DocName}...");
             if (SCDebug)
             {
                 Logger.Information("Saving SCDebug Code.");
@@ -198,6 +226,9 @@ namespace LuaSTGEditorSharp.EditorData
         {
             try
             {
+                if (File.Exists(rootLuaPath) && File.ReadAllText(rootLuaPath, Encoding.UTF8) == rootCode)
+                    return;
+
                 MainWindowLog.Log($"Writing root.lua...");
                 using FileStream s = new(rootLuaPath, FileMode.Create, FileAccess.Write);
                 using StreamWriter sw = new(s, Encoding.UTF8);
@@ -219,7 +250,9 @@ namespace LuaSTGEditorSharp.EditorData
                 Dictionary<string, string> resPathToMD5 = [];
 
                 // gather MD5s from meta file
-                using (StreamReader srMeta = new(projMetaPath)) {
+                if (File.Exists(projMetaPath)) {
+                    using StreamReader srMeta = new(projMetaPath);
+
                     while (!srMeta.EndOfStream) {
                         string[] parts = srMeta.ReadLine().Split('|');
                         string sArchive = string.Join("", parts.Skip(2));
@@ -231,16 +264,19 @@ namespace LuaSTGEditorSharp.EditorData
 
                 // update meta file from resourceFilePath & add new/changed files to resNeedToPack
                 using StreamWriter swMeta = new(projMetaPath, false);
-                foreach (KeyValuePair<string, string> resPath in resourceFilePath) {
-                    if (ToFullPath(resPath.Value) is string resFullPath) {
-                        string md5 = GetMD5HashFromFile(resFullPath);
 
-                        if (!resPathToMD5.TryGetValue(resPath.Key, out string storedMD5) || storedMD5 != md5)
-                            resNeedToPack.Add(resPath.Key, resFullPath);
+                void ProcessResource(string key, string fullPath) {
+                    string md5 = GetMD5HashFromFile(fullPath);
+                    swMeta.WriteLine($"{md5}|{fullPath}|{key}");
 
-                        swMeta.WriteLine($"{md5}|{resFullPath}|{resPath.Key}");
-                    }
+                    if (!resPathToMD5.TryGetValue(key, out string storedMD5) || storedMD5 != md5)
+                        resNeedToPack.Add(key, fullPath);
                 }
+
+                ProcessResource("doc_marker", source.DocPath);
+                foreach (KeyValuePair<string, string> resPath in resourceFilePath)
+                    if (ToFullPath(resPath.Value) is string resFullPath)
+                        ProcessResource(resPath.Key, resFullPath);
 
             } catch (System.Exception e) {
                 Logger.Error($"Failed to gather RES META. Reason:\n{e}");
@@ -262,13 +298,6 @@ namespace LuaSTGEditorSharp.EditorData
         }
 
         /// <summary>
-        /// Deletes the resource meta (MD5) file.
-        /// </summary>
-        protected void DeleteProjMeta() {
-            if (File.Exists(projMetaPath)) File.Delete(projMetaPath);
-        }
-
-        /// <summary>
         /// Generate pack batch and execute it by given information.
         /// </summary>
         /// <param name="currentApp">The current <see cref="App"/>.</param>
@@ -282,10 +311,14 @@ namespace LuaSTGEditorSharp.EditorData
             Dictionary<string, string> entry2File = [];
 
             try {
-                entry2File.Add(Path.GetFileName(projLuaPath), projLuaPath);
-
                 if (includeRoot)
                     entry2File.Add(Path.GetFileName(rootLuaPath), rootLuaPath);
+
+                if (!currentApp.SaveResMeta || resNeedToPack.Remove("doc_marker"))
+                    entry2File.Add(Path.GetFileName(projLuaPath), projLuaPath);
+
+                if (currentApp.PackProj && !string.IsNullOrEmpty(source.DocPath))
+                    entry2File.Add(source.RawDocName, source.DocPath);
 
                 if (currentApp.SaveResMeta)
                     foreach (KeyValuePair<string, string> resPath in resNeedToPack)
@@ -294,9 +327,6 @@ namespace LuaSTGEditorSharp.EditorData
                     foreach (KeyValuePair<string, string> resPath in resourceFilePath)
                         if (ToFullPath(resPath.Value) is string resFullPath)
                             entry2File.Add(resPath.Key, resFullPath);
-
-                if (currentApp.PackProj && !string.IsNullOrEmpty(source.DocPath))
-                    entry2File.Add(source.RawDocName, source.DocPath);
 
                 int entryCount = entry2File.Count;
                 float currentCount = 0;

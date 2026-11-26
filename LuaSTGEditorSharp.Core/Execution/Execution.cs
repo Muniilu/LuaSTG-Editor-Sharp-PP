@@ -1,12 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Serilog;
+using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
-using Serilog;
 
 namespace LuaSTGEditorSharp.Execution
 {
@@ -36,6 +34,10 @@ namespace LuaSTGEditorSharp.Execution
 
         public abstract void BeforeRun(ExecutionConfig config);
 
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+        private bool RestartExit = false;
+
         public virtual void Run(Logger logger, Action scrollToEnd)
         {
             if (LSTGInstance == null || LSTGInstance.HasExited)
@@ -58,14 +60,20 @@ namespace LuaSTGEditorSharp.Execution
                 if((Application.Current as IAppDebugSettings).DynamicDebugReporting) debugView.Start();
 #endif
 
-                Logger.Information($"LuaSTG is running.");
-                logger("\nLuaSTG is running.\n\n");
+                Logger.Information($"Launching LuaSTG...");
+                logger("\nLaunching LuaSTG...\n\n");
                 scrollToEnd();
 
                 LSTGInstance.Exited += (s, e) => {
                     StringBuilder sb = new();
                     try
                     {
+                        if (RestartExit) {
+                            RestartExit = false;
+                            Run(logger, scrollToEnd);
+                            return;
+                        }
+
                         using FileStream fs = new(Path.GetFullPath(Path.Combine(
                             Path.GetDirectoryName(LuaSTGPath), LogFileName)), FileMode.Open);
                         using StreamReader sr = new(fs);
@@ -96,9 +104,33 @@ namespace LuaSTGEditorSharp.Execution
             }
             else
             {
-                Logger.Warning("LuaSTG is already running, aborting LuaSTGExecution process.");
-                MessageBox.Show("LuaSTG is already running, please exit first."
-                    , "LuaSTG Editor Sharp X", MessageBoxButton.OK, MessageBoxImage.Error);
+                DoubleRunBehavior dbr = (Application.Current as IAppSettings).DoubleRunBehavior;
+
+                switch (dbr) {
+                    case DoubleRunBehavior.FocusGame:
+                        logger("\nLuaSTG already running; window put in focus.\n");
+                        SetForegroundWindow(LSTGInstance.MainWindowHandle);
+                        break;
+
+                    case DoubleRunBehavior.RestartGame:
+                        logger("\nLuaSTG already running; restarting game.");
+                        RestartExit = true;
+                        LSTGInstance.CloseMainWindow();
+                        break;
+
+                    default:
+                    case DoubleRunBehavior.ShowWarning:
+                        logger("\nLuaSTG already running; no action taken.\n\n"
+                            + "Note: You may want to set Settings -> Compiler -> \"Run behavior if LuaSTG already running\".\n"
+                            + " - If your project supports hot-reloading & MD5 checking is enabled, \"Focus game\" is recommended.\n"
+                            + " - Otherwise, \"Restart game\" is recommended.\n");
+
+                        Logger.Warning("LuaSTG is already running, aborting LuaSTGExecution process.");
+                        MessageBox.Show("LuaSTG is already running, please exit first.", "LuaSTG Editor Sharp X", MessageBoxButton.OK, MessageBoxImage.Error);
+                        break;
+                }
+
+                scrollToEnd();
             }
         }
     }

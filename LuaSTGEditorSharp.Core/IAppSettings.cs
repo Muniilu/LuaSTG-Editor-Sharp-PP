@@ -6,6 +6,12 @@ using System.Threading.Tasks;
 
 namespace LuaSTGEditorSharp
 {
+    public enum DoubleRunBehavior {
+        ShowWarning,
+        FocusGame,
+        RestartGame
+    }
+
     public interface IAppSettings
     {
         bool UseFolderPacking { get; }
@@ -20,6 +26,7 @@ namespace LuaSTGEditorSharp
         string TempPath { get; }
         string SLDir { get; set; }
         bool SaveResMeta { get; }
+        DoubleRunBehavior DoubleRunBehavior { get; }
         bool PackProj { get; }
         bool BatchPacking { get; }
 

@@ -275,6 +275,13 @@ namespace LuaSTGEditorSharp
             }
         }
 
+        public DoubleRunBehavior DoubleRunBehavior {
+            get => Settings.Default.DoubleRunBehavior;
+            set {
+                Settings.Default["DoubleRunBehavior"] = value;
+            }
+        }
+
         public bool AutoMoveToNew
         {
             get => Settings.Default.AutoMoveToNew;

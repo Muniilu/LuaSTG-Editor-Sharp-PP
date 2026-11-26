@@ -4,16 +4,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Diagnostics;
 using Serilog;
 
@@ -31,7 +25,7 @@ namespace LuaSTGEditorSharp.Windows
         static readonly int[] resY = { 480, 720, 960 };
         readonly ObservableCollection<string> pluginPaths = [];
 
-        public Array ThemeArray => new List<string>() { "LightTheme", "DarkTheme" }.ToArray();
+        public Array ThemeArray => new string[] { "LightTheme", "DarkTheme" };
 
         private static ILogger Logger = EditorLogging.ForContext("SettingsWindow");
 
@@ -517,6 +511,11 @@ namespace LuaSTGEditorSharp.Windows
         {
             get => mainApp.SaveResMeta;
             set => mainApp.SaveResMeta = value;
+        }
+
+        public int DoubleRunSettings {
+            get => (int)mainApp.DoubleRunBehavior;
+            set => mainApp.DoubleRunBehavior = (DoubleRunBehavior)value;
         }
 
         public string AuthorNameSettings

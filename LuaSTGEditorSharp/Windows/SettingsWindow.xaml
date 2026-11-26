@@ -96,10 +96,21 @@
                               IsChecked="{Binding PackProj, ElementName=window}" Grid.ColumnSpan="3"/>
                     <CheckBox Content="Use MD5 resource check in packing" HorizontalAlignment="Left" Height="26" Margin="10,251,0,0" VerticalAlignment="Top" Width="250" 
                               IsChecked="{Binding MD5Check, ElementName=window}" Grid.ColumnSpan="3"/>
-                    <Label Content="Editor Output File Name" HorizontalAlignment="Left" Margin="10,280,0,0" VerticalAlignment="Top" Width="150" Grid.ColumnSpan="3"/>
-                    <TextBox HorizontalAlignment="Left" Height="26" Margin="138,280,0,0" TextWrapping="Wrap" TextAlignment="Left" VerticalAlignment="Top" Width="450" 
+
+                    <Label Content="Run behavior if LuaSTG already running" HorizontalAlignment="Left" Margin="10,275,0,0"
+                           VerticalAlignment="Top" Width="220" Grid.ColumnSpan="3"/>
+                    <ComboBox SelectedIndex="{Binding DoubleRunSettings, ElementName=window}"
+                              HorizontalAlignment="Left" Height="26" Margin="200,275,0,0" VerticalAlignment="Top"
+                              Width="388" Grid.Column="2">
+                        <ComboBoxItem Content="Show warning"/>
+                        <ComboBoxItem Content="Focus game"/>
+                        <ComboBoxItem Content="Restart game"/>
+                    </ComboBox>
+
+                    <Label Content="Editor Output File Name" HorizontalAlignment="Left" Margin="10,305,0,0" VerticalAlignment="Top" Width="150" Grid.ColumnSpan="3"/>
+                    <TextBox HorizontalAlignment="Left" Height="26" Margin="138,306,0,0" TextWrapping="Wrap" TextAlignment="Left" VerticalAlignment="Top" Width="450"
                              Text="{Binding EditorOutputName, ElementName=window}" Grid.Column="2"/>
-                    <CheckBox x:Name="FolderPackingCheck" Content="Use Folder Packing" HorizontalAlignment="Left" Margin="10,311,0,0" VerticalAlignment="Top" Width="669" Height="26" 
+                    <CheckBox x:Name="FolderPackingCheck" Content="Use Folder Packing" HorizontalAlignment="Left" Margin="10,335,0,0" VerticalAlignment="Top" Width="669" Height="26"
                         IsChecked="{Binding UseFolderPacking, ElementName=window}" Checked="FolderPackingCheck_Checked" Grid.ColumnSpan="3"/>
                     <!--<Label Content="Selected Toolbox (Require restarting the editor)" HorizontalAlignment="Left" Margin="10,341,0,0" VerticalAlignment="Top" Grid.ColumnSpan="3"/>
                     <ComboBox IsEditable="True" Text="{Binding SelectedToolbox, ElementName=window}"

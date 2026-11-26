@@ -202,7 +202,19 @@ namespace LuaSTGEditorSharp.Properties {
                 this["SaveResMeta"] = value;
             }
         }
-        
+
+        [global::System.Configuration.UserScopedSetting()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("ShowWarning")]
+        public DoubleRunBehavior DoubleRunBehavior {
+            get {
+                return ((DoubleRunBehavior)(this["DoubleRunBehavior"]));
+            }
+            set {
+                this["DoubleRunBehavior"] = value;
+            }
+        }
+
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("LuaSTGPlusLib.dll")]

@@ -681,22 +681,30 @@ namespace LuaSTGEditorSharp
         {
             try
             {
+                App currentApp = Application.Current as App;
                 bool saveMeta = false;
                 propData.CommitEdit();
 
                 if (TestError()) return;
-                if (ActivatedWorkSpaceData is PlainDocumentData pdd && pdd.parentProj is null) {
-                    MessageBoxResult mbr = MessageBox.Show(
-                        "Are you sure you want to pack/run an orphaned file?\nThis will create a mod sub-folder that is distinct from your project's.",
-                        "Confirmation", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+                if (currentApp.UseFolderPacking && ActivatedWorkSpaceData is PlainDocumentData pdd && pdd.parentProj is null) {
+                    string modFolder = Path.Combine(Path.GetDirectoryName(currentApp.LuaSTGExecutablePath), "mod");
+                    string[] modSubfolders = Directory.GetDirectories(modFolder);
 
-                    if (mbr != MessageBoxResult.OK) return;
+                    if (modSubfolders.Length == 1) {
+                        string tgtSubfolder = Path.Combine(modFolder, Path.GetFileNameWithoutExtension(pdd.RawDocName));
+
+                        if (modSubfolders[0] != tgtSubfolder) {
+                            MessageBoxResult mbr = MessageBox.Show(
+                            "Are you sure you want to pack/run this file?\nThis will create a mod sub-folder that is distinct from your project's current one. If your project doesn't use .lstgproj, click OK.",
+                            "Confirmation", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+
+                            if (mbr != MessageBoxResult.OK) return;
+                        }
+                    }
                 }
 
                 GlobalCompileData.SCDebugger = SCDebugger;
                 GlobalCompileData.StageDebugger = StageDebugger;
-
-                App currentApp = Application.Current as App;
 
                 if (!run)
                 {

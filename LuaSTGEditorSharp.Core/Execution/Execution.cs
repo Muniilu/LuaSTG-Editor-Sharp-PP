@@ -42,20 +42,18 @@ namespace LuaSTGEditorSharp.Execution
         {
             if (LSTGInstance == null || LSTGInstance.HasExited)
             {
-                LSTGInstance = new Process
-                {
-                    StartInfo = new ProcessStartInfo(LuaSTGPath, Parameter)
-                    {
+                LSTGInstance = new Process {
+                    StartInfo = new ProcessStartInfo(LuaSTGPath, Parameter) {
                         UseShellExecute = UseShellExecute,
                         CreateNoWindow = CreateNoWindow,
                         WorkingDirectory = WorkingDirectory,
                         RedirectStandardError = RedirectStandardError,
                         RedirectStandardOutput = RedirectStandardOutput
-                    }
+                    },
+                    EnableRaisingEvents = true
                 };
-                LSTGInstance.EnableRaisingEvents = true;
                 LSTGInstance.Start();
-                DebugView debugView = new DebugView(logger, LSTGInstance.Id);
+                DebugView debugView = new(logger, LSTGInstance.Id);
 #if !DEBUG
                 if((Application.Current as IAppDebugSettings).DynamicDebugReporting) debugView.Start();
 #endif

@@ -822,7 +822,7 @@ namespace LuaSTGEditorSharp
             });
 
             PluginHandler.Plugin.Execution.Run(
-                (s) => { DebugString += s; },
+                (s) => { if (!CompileWorker.IsBusy) DebugString += s; },
                 () => currentApp.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,
                     () => debugOutput.ScrollToEnd())
             );

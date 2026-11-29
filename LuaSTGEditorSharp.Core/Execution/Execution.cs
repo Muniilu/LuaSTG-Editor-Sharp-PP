@@ -113,7 +113,9 @@ namespace LuaSTGEditorSharp.Execution
                     case DoubleRunBehavior.RestartGame:
                         logger("\nLuaSTG already running; restarting game.");
                         RestartExit = true;
-                        LSTGInstance.CloseMainWindow();
+
+                        if (!LSTGInstance.CloseMainWindow())
+                            LSTGInstance.Kill();
                         break;
 
                     default:

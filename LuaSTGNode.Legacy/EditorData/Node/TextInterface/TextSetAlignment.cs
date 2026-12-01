@@ -17,7 +17,7 @@ public class TextSetAlignment : TextInterfaceNode {
 
     public const string Unchanged = "Unchanged";
     private static readonly List<string> HAlign = ["Left", "Center", "Right"];
-    private static readonly List<string> VAlign = ["Top", "Middle", "Right"];
+    private static readonly List<string> VAlign = ["Top", "Middle", "Bottom"];
 
     [JsonIgnore, XmlIgnore]
     protected override string nodeName {

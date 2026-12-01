@@ -11,16 +11,16 @@ public class TextCreate : TextSetText {
     private TextCreate() : base() { }
 
     public TextCreate(DocumentData workspace) : base(workspace) {
-        var fontType = new DependencyAttrItem("Font Type", FontType.Direct, this, "text_interface_font_type");
+        var fontType = new DependencyAttrItem("Font Type", FontType.FontsEntry, this, "text_interface_font_type");
 
         attributes.Add(fontType);
         attributes.Add(new AttrItem("Font Size", this));
-        attributes.Add(new AttrItem("Pre-Load", this, "bool"));
         RefreshAttrs(fontType);
     }
 
     protected static class FontType {
         public const string Direct = "Direct";
+        public const string FontsEntry = "Fonts Entry";
         public const string FontDesc = "Custom Desc";
     }
 
@@ -57,6 +57,10 @@ public class TextCreate : TextSetText {
                 outStr += $"font(s) {attributes[fontTypeID + 1].AttrInput}, ";
                 break;
 
+            case FontType.FontsEntry:
+                outStr += $"font {attributes[fontTypeID + 1].AttrInput}, ";
+                break;
+
             case FontType.FontDesc:
                 outStr += "custom font desc, ";
                 break;
@@ -86,6 +90,10 @@ public class TextCreate : TextSetText {
             switch (attributes[fontTypeID].AttrInput) {
                 case FontType.Direct:
                     attributes.Insert(fontTypeID + 1, new AttrItem("Value", this));
+                    break;
+
+                case FontType.FontsEntry:
+                    attributes.Insert(fontTypeID + 1, new AttrItem("Font Name", this));
                     break;
 
                 case FontType.FontDesc:
@@ -133,25 +141,30 @@ public class TextCreate : TextSetText {
         string argList = base.LuaArgList();
         int fontTypeID = FindArgID("Font Type");
         string fontSize = attributes[FindArgID("Font Size")].AttrInput;
-        string preLoad = attributes[FindArgID("Pre-Load")].AttrInput;
 
-        if (attributes[fontTypeID].AttrInput == FontType.Direct)
-            argList += $", {attributes[fontTypeID + 1].AttrInput}";
-        else
-            argList += ", _lastFontDesc";
+        switch (attributes[fontTypeID].AttrInput) {
+            case FontType.Direct:
+                argList += $", {attributes[fontTypeID + 1].AttrInput}";
+                break;
 
-        argList += $", {fontSize}";
-        if (preLoad != "") argList += $", {preLoad}";
+            case FontType.FontsEntry:
+                argList += $", fonts.{attributes[fontTypeID + 1].AttrInput}";
+                break;
 
-        return argList;
+            case FontType.FontDesc:
+                argList += ", _lastFontDesc";
+                break;
+        }
+
+        return $"{argList}, {fontSize}";
     }
 
     protected override void CheckErrors(List<MessageBase> errors) {
         base.CheckErrors(errors);
         string fontType = attributes[FindArgID("Font Type")].AttrInput;
 
-        if (fontType != FontType.Direct && fontType != FontType.FontDesc)
-            errors.Add(new CustomMessage("Font Type must be \"Direct\" or \"Custom Desc\".", 0, this));
+        if (fontType != FontType.Direct && fontType != FontType.FontsEntry && fontType != FontType.FontDesc)
+            errors.Add(new CustomMessage("Font Type must be \"Direct\", \"Fonts Entry\" or \"Custom Desc\".", 0, this));
     }
 
     // extending SetText may have been a janky idea...

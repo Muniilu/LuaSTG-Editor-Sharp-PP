@@ -160,7 +160,7 @@ namespace LuaSTGEditorSharp.Windows.Input
 
             target.Add("text_interface_content_type", ["Direct", "Label Path", "Template"]);
             target.Add("text_interface_template_type", ["Direct", "Label Path"]);
-            target.Add("text_interface_font_type", ["Direct", "Custom Desc"]);
+            target.Add("text_interface_font_type", ["Direct", "Fonts Entry", "Custom Desc"]);
             target.Add("text_interface_hAlign", ["Left", "Center", "Right", "Unchanged"]);
             target.Add("text_interface_vAlign", ["Top", "Middle", "Right", "Unchanged"]);
             target.Add("text_interface_color_filter_input", ["ARGB String", "Split RGBA"]);

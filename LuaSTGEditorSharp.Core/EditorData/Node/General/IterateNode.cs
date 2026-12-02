@@ -15,8 +15,8 @@ public class IterateNode : TreeNode
     public IterateNode(DocumentData workspace) : base(workspace) {
         attributes.Add(new AttrItem("Table"));
         attributes.Add(new DependencyAttrItem("Is Array?", "true", this, "bool"));
-        attributes.Add(new AttrItem("Index Name"));
-        attributes.Add(new AttrItem("Value Name"));
+        attributes.Add(new AttrItem("Index Name (optional)"));
+        attributes.Add(new AttrItem("Value Name (optional)"));
     }
 
     public override void ReflectAttr(DependencyAttrItem relatedAttrItem, DependencyAttributeChangedEventArgs args) {
@@ -27,7 +27,7 @@ public class IterateNode : TreeNode
         else if (isArray == "false") keyType = "Key";
 
         if (keyType is not null)
-            attributes[2] = new AttrItem($"{keyType} Name", attributes[2].attrInput);
+            attributes[2] = new AttrItem($"{keyType} Name (optional)", attributes[2].attrInput);
     }
 
     public override IEnumerable<string> ToLua(int spacing) {
@@ -57,12 +57,13 @@ public class IterateNode : TreeNode
     }
 
     public override string ToString() {
-        string str = $"iterate {attributes[0].AttrInput}";
+        bool isArray = (attributes[2].AttrCap == "Index Name (optional)");
+        string str = "iterate " + (isArray ? "array " : "") + attributes[0].AttrInput;
         string keyName = attributes[2].AttrInput;
         string valName = attributes[3].AttrInput;
 
         var parts = new List<string>(2);
-        if (IsNameSet(keyName)) parts.Add($"{(attributes[2].AttrCap == "Index Name" ? "index" : "key")} {keyName}");
+        if (IsNameSet(keyName)) parts.Add($"{(isArray ? "index" : "key")} {keyName}");
         if (IsNameSet(valName)) parts.Add($"value {valName}");
 
         if (parts.Count > 0) return $"{str} with {string.Join(" & ", parts)}";

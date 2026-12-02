@@ -135,6 +135,7 @@ public class TextCreate : TextSetText {
         int childPadding = lhs.Length;
         foreach (var childLua in GetChildLua(spacing))
             yield return "".PadLeft(childPadding) + childLua;
+        yield return "\n";
     }
 
     protected override string LuaArgList() {

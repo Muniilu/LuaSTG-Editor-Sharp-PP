@@ -2,8 +2,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using LuaSTGEditorSharp.Toolbox;
 using LuaSTGEditorSharp.EditorData;
@@ -11,8 +9,6 @@ using LuaSTGEditorSharp.EditorData.Node.General;
 using LuaSTGEditorSharp.EditorData.Node.Advanced;
 using LuaSTGEditorSharp.EditorData.Node.Advanced.AdvancedRepeat;
 using LuaSTGEditorSharp.EditorData.Node.Project;
-using MoonSharp.Interpreter;
-using System.IO;
 
 namespace LuaSTGEditorSharp.Plugin
 {
@@ -63,6 +59,7 @@ namespace LuaSTGEditorSharp.Plugin
             gen.Add(new ToolboxItemData("else", "/LuaSTGEditorSharp;component/images/delete.png", "Else"), new AddNode(AddElseNode));
             gen.Add(new ToolboxItemData("elseif", "/LuaSTGEditorSharp.Core;component/images/elseif.png", "Else If"), new AddNode(AddElseIfNode));
             gen.Add(new ToolboxItemData("while", "/LuaSTGEditorSharp.Core;component/images/while.png", "While"), new AddNode(AddWhileNode));
+            gen.Add(new ToolboxItemData("iterate", "/LuaSTGEditorSharp.Core;component/images/iterate.png", "Iterate"), new AddNode(AddIterateNode));
             gen.Add(new ToolboxItemData("repeat", "/LuaSTGEditorSharp.Core;component/images/repeat.png", "Repeat"), new AddNode(AddRepeatNode));
             gen.Add(new ToolboxItemData("break", "/LuaSTGEditorSharp.Core;component/images/break.png", "Break"), new AddNode(AddBreakNode));
             gen.Add(new ToolboxItemData("codeblock", "/LuaSTGEditorSharp.Core;component/images/codeblock.png", "Code Block"), new AddNode(AddCodeBlockNode));
@@ -237,6 +234,10 @@ namespace LuaSTGEditorSharp.Plugin
         private void AddWhileNode()
         {
             parent.Insert(new WhileNode(parent.ActivatedWorkSpaceData));
+        }
+
+        private void AddIterateNode() {
+            parent.Insert(new IterateNode(parent.ActivatedWorkSpaceData));
         }
 
         private void AddElseNode() {

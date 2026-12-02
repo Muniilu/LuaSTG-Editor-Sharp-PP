@@ -48,13 +48,14 @@ namespace LuaSTGEditorSharp
             // End of the fuckery.
 
             TextWriter tw = Console.Out;
+            string tempPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "LuaSTG Editor/"));
+            if (!Directory.Exists(tempPath)) Directory.CreateDirectory(tempPath);
+            using FileStream fs = new(Path.GetFullPath(Path.Combine(tempPath, "log.txt")),
+                FileMode.OpenOrCreate, FileAccess.Write);
+            using StreamWriter sw = new(fs);
+
             try
             {
-                string tempPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "LuaSTG Editor/"));
-                if (!Directory.Exists(tempPath)) Directory.CreateDirectory(tempPath);
-                using FileStream fs = new(Path.GetFullPath(Path.Combine(tempPath, "log.txt"))
-                    , FileMode.OpenOrCreate, FileAccess.Write);
-                using StreamWriter sw = new(fs);
                 Console.SetOut(sw);
                 base.OnStartup(e);
 
@@ -102,8 +103,13 @@ namespace LuaSTGEditorSharp
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.ToString());
+                sw.WriteLine(ex);
+                sw.Flush();
+                MessageBox.Show(ex.ToString());
                 Current.Shutdown();
+            }
+            finally {
+                Console.SetOut(tw);
             }
         }
 

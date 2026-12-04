@@ -47,7 +47,7 @@ namespace LuaSTGEditorSharp.EditorData.Node.Render
             yield return sp + $"CreateRenderTarget({rtName})\n";
 
             if (Macrolize(1) == "true")
-                yield return sp + $"LoadImage({rtName}..\"_OUT\", {rtName}, 0, 0, GetTextureSize({rtName}))";
+                yield return sp + $"LoadImage({rtName}..\"_OUT\", {rtName}, 0, 0, GetTextureSize({rtName}))\n";
         }
 
         public override object Clone()

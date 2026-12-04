@@ -1266,10 +1266,11 @@ namespace LuaSTGEditorSharp
 
         private void ExportZipCommand_CanExecute(object sender, CanExecuteRoutedEventArgs e)
         {
-            e.CanExecute = ActivatedWorkSpaceData != null
+            /*e.CanExecute = ActivatedWorkSpaceData != null
                            && !packagingLocked
                            && (App.Current as App).IsEXEPathSet
-                           && !CompileWorker.IsBusy;
+                           && !CompileWorker.IsBusy;*/
+            e.CanExecute = false;
         }
 
         private void RunProjectCommand_CanExecute(object sender, CanExecuteRoutedEventArgs e)

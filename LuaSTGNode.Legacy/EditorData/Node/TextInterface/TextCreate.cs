@@ -21,6 +21,7 @@ public class TextCreate : TextSetText {
     protected static class FontType {
         public const string Direct = "Direct";
         public const string FontsEntry = "Fonts Entry";
+        public const string DescsEntry = "Descs Entry";
         public const string FontDesc = "Custom Desc";
     }
 
@@ -61,6 +62,10 @@ public class TextCreate : TextSetText {
                 outStr += $"font {attributes[fontTypeID + 1].AttrInput}, ";
                 break;
 
+            case FontType.DescsEntry:
+                outStr += $"desc {attributes[fontTypeID + 1].AttrInput}, ";
+                break;
+
             case FontType.FontDesc:
                 outStr += "custom font desc, ";
                 break;
@@ -94,6 +99,10 @@ public class TextCreate : TextSetText {
 
                 case FontType.FontsEntry:
                     attributes.Insert(fontTypeID + 1, new AttrItem("Font Name", this));
+                    break;
+
+                case FontType.DescsEntry:
+                    attributes.Insert(fontTypeID + 1, new AttrItem("Desc Name", this));
                     break;
 
                 case FontType.FontDesc:
@@ -152,6 +161,10 @@ public class TextCreate : TextSetText {
                 argList += $", fonts.{attributes[fontTypeID + 1].AttrInput}";
                 break;
 
+            case FontType.DescsEntry:
+                argList += $", descs.{attributes[fontTypeID + 1].AttrInput}";
+                break;
+
             case FontType.FontDesc:
                 argList += ", _lastFontDesc";
                 break;
@@ -164,8 +177,8 @@ public class TextCreate : TextSetText {
         base.CheckErrors(errors);
         string fontType = attributes[FindArgID("Font Type")].AttrInput;
 
-        if (fontType != FontType.Direct && fontType != FontType.FontsEntry && fontType != FontType.FontDesc)
-            errors.Add(new CustomMessage("Font Type must be \"Direct\", \"Fonts Entry\" or \"Custom Desc\".", 0, this));
+        if (fontType != FontType.Direct && fontType != FontType.FontsEntry && fontType != FontType.DescsEntry && fontType != FontType.FontDesc)
+            errors.Add(new CustomMessage("Font Type must be \"Direct\", \"Fonts Entry\", \"Descs Entry\" or \"Custom Desc\".", 0, this));
     }
 
     // extending SetText may have been a janky idea...

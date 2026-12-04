@@ -1,19 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using LuaSTGEditorSharp.EditorData.Node.NodeAttributes;
 using Newtonsoft.Json;
-
-using LuaSTGEditorSharp.EditorData;
-using LuaSTGEditorSharp.EditorData.Document;
-using LuaSTGEditorSharp.EditorData.Document.Meta;
-using LuaSTGEditorSharp.EditorData.Node.NodeAttributes;
+using System;
+using System.Collections.Generic;
 
 namespace LuaSTGEditorSharp.EditorData.Node.Render
 {
     [Serializable, NodeIcon("CreateRenderTarget.png")]
     [CreateInvoke(0), RCInvoke(0)]
+    [IgnoreMismatchCheck]
     public class CreateRenderTarget : TreeNode
     {
         [JsonConstructor]
@@ -21,9 +15,10 @@ namespace LuaSTGEditorSharp.EditorData.Node.Render
 
         public CreateRenderTarget(DocumentData workSpaceData) : this(workSpaceData, "\"\"") { }
 
-        public CreateRenderTarget(DocumentData workSpaceData, string name) : base(workSpaceData) 
+        public CreateRenderTarget(DocumentData workSpaceData, string name, string withOutSprite = "false") : base(workSpaceData)
         {
             Name = name;
+            WithOutSprite = withOutSprite;
         }
 
         [JsonIgnore, NodeAttribute("\"\"")]
@@ -33,15 +28,26 @@ namespace LuaSTGEditorSharp.EditorData.Node.Render
             set => DoubleCheckAttr(0).attrInput = value;
         }
 
+        [JsonIgnore, NodeAttribute("true")]
+        public string WithOutSprite {
+            get => DoubleCheckAttr(1, "bool", "Output sprite").attrInput;
+            set => DoubleCheckAttr(1, "bool", "Output sprite").attrInput = value;
+        }
+
         public override string ToString()
         {
-            return $"Create render target {NonMacrolize(0)}";
+            return $"Create render target {NonMacrolize(0)}{(NonMacrolize(1) == "true" ? " with output sprite" : "")}";
         }
 
         public override IEnumerable<string> ToLua(int spacing)
         {
             string sp = Indent(spacing);
-            yield return sp + $"CreateRenderTarget({Macrolize(0)})\n";
+            string rtName = Macrolize(0);
+
+            yield return sp + $"CreateRenderTarget({rtName})\n";
+
+            if (Macrolize(1) == "true")
+                yield return sp + $"LoadImage({rtName}..\"_OUT\", {rtName}, 0, 0, GetTextureSize({rtName}))";
         }
 
         public override object Clone()

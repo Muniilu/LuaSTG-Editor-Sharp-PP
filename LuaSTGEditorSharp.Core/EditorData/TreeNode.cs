@@ -4,9 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using System.Xml.Serialization;
 using System.Collections.Specialized;
 using System.Runtime.CompilerServices;
@@ -655,6 +653,10 @@ namespace LuaSTGEditorSharp.EditorData
         private List<MessageBase> GetMismatchedAttributeMessage()
         {
             var a = new List<MessageBase>();
+
+            if (GetType().GetCustomAttributes(false).Count((j) => j is Node.NodeAttributes.IgnoreMismatchCheckAttribute) > 0)
+                return a;
+
             if (PluginHandler.Plugin.NodeTypeCache.StandardNode.ContainsKey(GetType()))
             {
                 if (parentWorkSpace == null) return a;

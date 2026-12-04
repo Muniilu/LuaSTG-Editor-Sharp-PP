@@ -191,6 +191,7 @@
     <Compile Include="EditorData\Node\NodeAttributes\CreateInvokeAttribute.cs" />
     <Compile Include="EditorData\Node\NodeAttributes\CustomNodeAttribute.cs" />
     <Compile Include="EditorData\Node\NodeAttributes\DCInvokeAttributeAttribute.cs" />
+    <Compile Include="EditorData\Node\NodeAttributes\IgnoreMismatchCheckAttribute.cs" />
     <Compile Include="EditorData\Node\NodeAttributes\IgnoreParityCheckAttribute.cs" />
     <Compile Include="EditorData\Node\NodeAttributes\IgnoreValidationAttribute.cs" />
     <Compile Include="EditorData\Node\NodeAttributes\LeafNodeAttribute.cs" />

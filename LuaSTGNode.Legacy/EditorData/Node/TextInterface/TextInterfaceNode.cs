@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows;
 using System.Xml.Serialization;
 
 namespace LuaSTGEditorSharp.EditorData.Node.TextInterface;
@@ -131,15 +130,25 @@ public abstract class TextInterfaceNode : TreeNode {
             yield return Indent(spacing) + funcCall;
 
         } else {
-            string container = attributes[0].AttrInput;
-            string textName = attributes[1].AttrInput;
-            string textObjRef = (container == "") ? textName : container + "." + textName;
+            string textObjRef = GetTextObjRef();
             yield return Indent(spacing) + textObjRef + funcCall;
 
             int childPadding = textObjRef.Length;
             foreach (var childLua in GetChildLua(spacing))
                 yield return "".PadLeft(childPadding) + childLua;
         }
+    }
+
+    protected string GetTextObjRef() {
+        string container = attributes[0].AttrInput;
+        string textName = attributes[1].AttrInput;
+
+        if (container == "")
+            return textName;
+        else if (textName.Contains("\"") || textName.Contains("."))
+            return $"{container}[{textName}]";
+        else
+            return $"{container}.{textName}";
     }
 
     protected IEnumerable<string> GetChildLua(int spacing) {

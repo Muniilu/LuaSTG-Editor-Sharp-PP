@@ -121,8 +121,6 @@ public class TextCreate : TextSetText {
 
     public override IEnumerable<string> ToLua(int spacing) {
         string indent = Indent(spacing);
-        string container = attributes[0].AttrInput;
-        string textName = attributes[1].AttrInput;
 
         int fontTypeID = FindArgID("Font Type");
 
@@ -138,7 +136,7 @@ public class TextCreate : TextSetText {
             yield return indent + $"local _lastFontDesc = FontDesc(fonts.{defFont}, fonts.{jpFont}, fonts.{cnFont}, {jpScale}, {cnScale})\n\n";
         }
 
-        string lhs = $"{(container == "" ? textName : container + "." + textName)} = ";
+        string lhs = $"{GetTextObjRef()} = ";
         yield return indent + lhs + $"Text({LuaArgList()})\n";
 
         int childPadding = lhs.Length;

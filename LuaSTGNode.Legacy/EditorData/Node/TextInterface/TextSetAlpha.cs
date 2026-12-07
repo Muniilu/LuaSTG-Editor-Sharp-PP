@@ -11,7 +11,7 @@ public class TextSetAlpha : TextInterfaceNode {
     [JsonConstructor]
     private TextSetAlpha() : base() { }
     public TextSetAlpha(DocumentData workspace) : base(workspace) {
-        attributes.Add(new AttrItem("Alpha", "1", this));
+        attributes.Add(new AttrItem("Alpha (%)", "1", this));
     }
 
     [JsonIgnore, XmlIgnore]
